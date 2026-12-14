@@ -62,13 +62,17 @@ class JavascriptScanner:
         elif self.debug:
             print(f"No {self.dependency_file} not found in {dependency_directory}")
 
+    @staticmethod
+    def _package_name(entry):
+        # Lockfile v2/v3 "packages" keys are install paths such as
+        # node_modules/@scope/name or node_modules/a/node_modules/b
+        return entry.rsplit("node_modules/", 1)[-1]
+
     def _dependencies(self, module, parent):
         if self.debug:
             print(f"Process dependencies for {parent}: {module}")
         for entry in module:
-            # To handle @actions/<product>: lines, extract product name from line
-            product = entry.split("/")[1] if "/" in entry else entry
-            #product = entry
+            product = self._package_name(entry)
             # Ignore product if not named
             if len(product) == 0:
                 continue
@@ -89,8 +93,7 @@ class JavascriptScanner:
                 # Add relationship once all modules defined
                 self.dependency_list.append([parent, product])
         for entry in module:
-            product = entry.split("/")[1] if "/" in entry else entry
-            #product = entry
+            product = self._package_name(entry)
             if self.debug:
                 print (f"Process {product}")
             # Ignore product if not named
